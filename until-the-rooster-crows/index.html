@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1622;color-scheme:d
 <script>
 'use strict';
 {
-const VER = '6.2 58985af';
+const VER = '6.2.1 4922006';
 // ───────── 공통 도구 ─────────
 const TAU = Math.PI * 2;
 const { sin, cos, abs, min, max, floor, ceil, round, sqrt, atan2, hypot, sign, PI } = Math;
@@ -3462,39 +3462,50 @@ const Sumi = {
 // 작은 그림은 그 자리에서 풀고, 큰 그림은 뒤에서 풀어 두었다가 다 되면 바꿔 끼운다
 const Inky = {
   M: new Map(), P: new Stash(2.4e7),
-  // 다른 크기로 구워 둔 것을 빌려 쓴다: [빌릴 이름, 배율]
-  alias(n) { return n.startsWith('m_') ? ['b_' + n.slice(2), 24 / 31] : n.startsWith('x_') ? ['r_' + n.slice(2), 94 / 50] : null; },
+  // 다른 크기로 구워 둔 것을 빌려 쓴다: [빌릴 이름, 배율]. 가장 작은 물건 그림(i_)은 따로 구운 것이 있어도 고르기 창의 큰 그림(r_)을 빌린다. 먹선 굵기가 큰 그림과 같아서 가는 곳이 먹에 묻히고, 고를 때 본 색과 달라 보인다
+  alias(n) { return n.startsWith('i_') ? ['r_' + n.slice(2), 19 / 50] : n.startsWith('m_') ? ['b_' + n.slice(2), 24 / 31] : n.startsWith('x_') ? ['r_' + n.slice(2), 94 / 50] : null; },
+  // 빌려 쓸 것인가. 빌릴 그림이 없으면 제 그림을 쓴다
+  lend(K, n) { const a = K && (n.startsWith('i_') || !K[n]) && this.alias(n); return a && K[a[0]] ? a : null; },
   get(n, soon) {
-    let m = this.M.get(n); if (m !== undefined) { if (m) m.o.lu = Stash.n; return m; } const K = typeof INKS === 'undefined' ? null : INKS.K, al = K && !K[n] && this.alias(n); if (!K || !K[n] && !(al && K[al[0]])) { this.M.set(n, null); return null; }
+    let m = this.M.get(n); if (m !== undefined) { if (m) m.o.lu = Stash.n; return m; } const K = typeof INKS === 'undefined' ? null : INKS.K, al = this.lend(K, n); if (!al && !K?.[n]) { this.M.set(n, null); return null; }
+    if (al && al[1] < .5) { const [, F, , , q = INKS.Q] = K[al[0]]; m = { n: al[0], F, q, k: al[1], D: null, tiny: 1 }; m.o = m; this.M.set(n, m); return m; }
     if (al) { const b = this.get(al[0], soon); m = Object.create(b); m.k = al[1]; this.M.set(n, m); return m; }
     const [pal, F, size, z, q = INKS.Q] = K[n]; m = { n, F, size, z, q, k: 1, C: new Uint32Array([0, ...pal.split(' ').map(c => { const v = parseInt(c.slice(0, 6), 16); return (255 << 24 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; })]), D: null, at: [], lu: Stash.n }; m.o = m; for (let i = 0, p = 0; i < F.length; i += 4) { m.at.push(p); p += F[i] * F[i + 1]; } this.M.set(n, m); if (size < 7e5 && !soon) this.open(m); else this.later(m); return m;
   },
   open(m) { m.D = inflate(BIN.get(m.z), m.size); },
   async later(m) { m.t0 = performance.now(); try { m.D = new Uint8Array(await new Response(new Blob([BIN.get(m.z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); } catch { this.open(m); } },
-  ready(...L) { return L.map(n => this.get(n)).every(m => !m || m.D); },
+  ready(...L) { return L.map(n => this.get(n)).every(m => !m || m.D || m.tiny); },
   // 곧 쓸 그림. 작은 것도 뒤에서 풀어 둔다
   soon(...L) { for (const n of L) if (!this.M.has(n)) this.get(n, 1); else this.get(n); },
   // 지금 꼭 있어야 하는 그림. 뒤에서 아직 덜 풀렸으면 기다리지 않고 그 자리에서 푼다
-  must(...L) { for (const n of L) { const m = this.get(n); if (m && !m.D) this.open(m.o); } },
+  must(...L) { for (const n of L) { const m = this.get(n); if (m && !m.D && !m.tiny) this.open(m.o); } },
   // 풀어 둔 것이 room 보다 많으면, age 장면이 넘도록 안 그린 그림부터 치운다. 다시 찾으면 그때 또 푼다
   rest(age, room) { let a = 0; const L = []; for (const m of this.M.values()) if (m && m.o === m && m.D) { a += m.size; L.push(m); } if (a <= room) return; for (const v of L.sort((p, q) => p.lu - q.lu)) { if (a <= room || Stash.n - v.lu <= age) break; a -= v.size; for (const [k, m] of this.M) if (m && m.o === v) this.M.delete(k); } },
   // 그림 n 에서 오려 둔 것을 버린다. but 번째 장은 남긴다. 한 번 나오고 마는 큰 그림이 메모리를 붙들지 않게
   shed(n, but) { for (const [k, c] of [...this.P.M]) if (!c.pin && k.startsWith(n + ':') && parseInt(k.slice(n.length + 1)) !== but) this.P.drop(k, c); },
+  // 큰 그림을 빌려 아주 작게 놓을 때 몇 번 반으로 줄여 둘까. 놓이는 크기보다 작아지지는 않게 한다
+  half(m, g, z) { const s = m.k / m.q * z * (g.hi || 1); return m.tiny && s < .5 ? min(3, floor(-Math.log2(s))) : 0; },
   // 한 장을 풀어 낸다. tint 를 주면 먹선까지 그 색 하나로, hot 을 주면 먹선만 남기고 그 색으로 칠한다
-  cut(m, fr, tint, hot, map) {
-    const i = fr % (m.F.length / 4), key = m.n + ':' + i + (tint !== undefined ? '#' + tint : hot !== undefined ? '!' + hot : map ? '~' + map : ''); let c = this.P.get(key); if (c) return c; if (!m.D) return null; const w = m.F[i * 4], h = m.F[i * 4 + 1]; if (!w || !h) return null;
+  cut(m, fr, tint, hot, map, half = 0) {
+    const i = fr % (m.F.length / 4), full = m.n + ':' + i + (tint !== undefined ? '#' + tint : hot !== undefined ? '!' + hot : map ? '~' + map : ''), key = full + (half ? '/' + half : ''); let c = this.P.get(key); if (c) return c; if (m.tiny) return this.shrink(m, fr, tint, hot, map, half, full, key);
+    if (!m.D) return null; const w = m.F[i * 4], h = m.F[i * 4 + 1]; if (!w || !h) return null;
     c = mkCanvas(w, h, { willReadFrequently: false }); const g = c.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer), D = m.D, o = m.at[i], C = tint !== undefined ? m.C.map((v, j) => j ? tint : 0) : hot !== undefined ? m.C.map((v, j) => !j ? 0 : (v & 255) + (v >> 8 & 255) + (v >> 16 & 255) < 110 ? v : hot) : map ? (m[map] ||= m.C.map((v, j) => j ? this.map[map](v) : 0)) : m.C; for (let j = 0, n = w * h; j < n; j++) u[j] = C[D[o + j]]; g.putImageData(im, 0, 0);
     return this.P.put(key, c);
   },
+  // 큰 그림을 그 자리에서 풀어 half 번 반으로 줄인다. 줄인 것만 남기고, 이것 때문에 푼 큰 그림은 바로 버린다
+  shrink(m, fr, tint, hot, map, half, full, key) {
+    const M = this.M.has(m.n), P = this.P.M.has(full); this.must(m.n); const b = this.cut(this.get(m.n), fr, tint, hot, map); if (!b || !half) return b;
+    let c = b; for (let j = 0; j < half; j++) { const q = mkCanvas(ceil(c.width / 2), ceil(c.height / 2)), g = q.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, c.width / 2, c.height / 2); if (c !== b) toss(c); c = q; } if (!P) this.P.drop(full, b); if (!M) this.M.delete(m.n); return this.P.put(key, c);
+  },
   // 그림판 g 에 놓는다. o: z 크기, rot 돌림, tint, hot, sx 가로로 눌린 정도. 풀리는 짧은 동안(0.5초까지)은 비워 두고, 그래도 못 풀었으면 거짓을 돌려준다
   draw(g, s, fr, flip, x, y, o = {}) {
-    const b = s.base || s, m = this.get(b.name); if (!m) return false; const c = this.cut(m, fr, o.tint, o.hot, o.map); if (!c) return !!m.D || performance.now() - m.o.t0 < 500; const i = (fr % (m.F.length / 4)) * 4, k = m.k / m.q, z = o.z || 1; if (!o.rot && z === 1 && !flip && !o.sx) { g.raw(c, x + m.F[i + 2] * k, y + m.F[i + 3] * k, c.width * k, c.height * k); return true; }
-    g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale((flip ? -z : z) * (o.sx ?? 1), z); g.raw(c, m.F[i + 2] * k, m.F[i + 3] * k, c.width * k, c.height * k); g.restore(); return true;
+    const b = s.base || s, m = this.get(b.name); if (!m) return false; const z = o.z || 1, n = this.half(m, g, z), c = this.cut(m, fr, o.tint, o.hot, o.map, n); if (!c) return !!m.D || performance.now() - m.o.t0 < 500; const i = (fr % (m.F.length / 4)) * 4, k = m.k / m.q, w = c.width * k * 2 ** n, h = c.height * k * 2 ** n; if (!o.rot && z === 1 && !flip && !o.sx) { g.raw(c, x + m.F[i + 2] * k, y + m.F[i + 3] * k, w, h); return true; }
+    g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale((flip ? -z : z) * (o.sx ?? 1), z); g.raw(c, m.F[i + 2] * k, m.F[i + 3] * k, w, h); g.restore(); return true;
   },
   // 기준점에서 (x, y) 도트 떨어진 자리의 색. 빈 곳과 먹선은 없음으로 친다
   at(s, fr, x, y) { const m = this.get((s.base || s).name); if (!m || !m.D) return null; const i = (fr % (m.F.length / 4)) * 4, k = m.q / m.k, X = round(x * k) - m.F[i + 2], Y = round(y * k) - m.F[i + 3]; if (X < 0 || Y < 0 || X >= m.F[i] || Y >= m.F[i + 1]) return null; const c = m.D[m.at[i / 4] + Y * m.F[i] + X], v = m.C[c]; return c > 1 ? `rgb(${v & 255},${v >> 8 & 255},${v >> 16 & 255})` : null; },
   // 그림은 풀지 않고 크기만 본다
-  look(n) { const m = this.M.get(n); if (m !== undefined) return m; const K = typeof INKS === 'undefined' ? {} : INKS.K, al = K[n] ? [n, 1] : this.alias(n), a = al && K[al[0]]; return a ? { F: a[1], q: a[4] || INKS.Q, k: al[1] } : null; },
+  look(n) { const m = this.M.get(n); if (m !== undefined) return m; const K = typeof INKS === 'undefined' ? {} : INKS.K, al = this.lend(K, n) || [n, 1], a = K[al[0]]; return a ? { F: a[1], q: a[4] || INKS.Q, k: al[1] } : null; },
   // 그림이 차지하는 자리 [왼쪽, 위, 오른쪽, 아래] (도트)
   box(s, fr = 0) { const m = this.look((s.base || s).name); if (!m) return null; const i = (fr % (m.F.length / 4)) * 4, k = m.k / m.q; return [m.F[i + 2] * k, m.F[i + 3] * k, (m.F[i + 2] + m.F[i]) * k, (m.F[i + 3] + m.F[i + 1]) * k]; },
 };
@@ -6302,8 +6313,8 @@ const seal = (x, y, s, c = 'r') => { const w = sayW(s) + 12; paper(x, y, w, 18, 
 // 세로로 내린 가는 줄, 골라 놓은 칸의 붉은 테
 const vair = (x, y, h, c = 'h') => Sumi.stroke(ctx, [[x, y], [x + .3, y + h * .5], [x, y + h]], u => .5 * (.6 + .4 * sin(PI * u)), c), pickBox = (x, y, w, h, c = 'r') => { ctx.fillStyle = PC(c); ctx.beginPath(); ctx.roundRect(x - 2.2, y - 2.2, w + 4.4, h + 4.4, 5); ctx.fill(); };
 const icon = (id, x, y) => blit(SPR['i_' + id], 0, 0, x + 9, y + 9);
-// 아이콘 칸. '?' 는 아직 모르는 것이라 종이에 옅은 자국만 남긴다
-const cell = (x, y, z, id, bg = 'K', rim = 'k') => { const q = id === '?', B = PC(q ? 'h' : bg), R0 = q ? (rim === 'k' ? PAL.c : PC(rim)) : rim === 'k' ? '#140f1b' : PC(rim), dk = !q && 'Kknum'.includes(bg); Sumi.box(ctx, x + 1, y + 1, z - 2, z - 2, { bg: B, hi: q ? undefined : dk ? '#5a4f63' : undefined, sh: q ? PAL.c : dk ? '#241c2b' : undefined, lw: 1, r: 3.2, ink: R0, sw: 1.4, sd: 3 }); if (q) { say('?', x + z / 2, y + (z - 12) / 2, 'b', .5); return; } if (id) blit(SPR[(z >= 33 ? 'b_' : z >= 25 ? 'm_' : 'i_') + id], 0, 0, x + z / 2, y + z / 2); };
+// 아이콘 칸. '?' 는 아직 모르는 것이라 종이에 옅은 자국만 남긴다. 바탕을 따로 말하지 않으면 고르기 창의 벽지 색이다: 무기는 남색, 장신구는 초록, 진화한 무기는 붉은색
+const cell = (x, y, z, id, bg, rim = 'k') => { const q = id === '?', C = !q && !bg && WALL[WEAPONS[id] ? WEAPONS[id].from ? 'e' : 'w' : 'p'], B = C ? C[2] : PC(q ? 'h' : bg), R0 = q ? (rim === 'k' ? PAL.c : PC(rim)) : rim === 'k' ? '#140f1b' : PC(rim), dk = !q && 'Kknum'.includes(bg); Sumi.box(ctx, x + 1, y + 1, z - 2, z - 2, { bg: B, hi: C ? C[4] : dk ? '#5a4f63' : undefined, sh: q ? PAL.c : C ? C[1] : dk ? '#241c2b' : undefined, lw: 1, r: 3.2, ink: R0, sw: 1.4, sd: 3 }); if (q) { say('?', x + z / 2, y + (z - 12) / 2, 'b', .5); return; } if (id) blit(SPR[(z >= 33 ? 'b_' : z >= 25 ? 'm_' : 'i_') + id], 0, 0, x + z / 2, y + z / 2); };
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n > 9999 ? round(n / 1000) + 'K' : comma(n);
 const pips = (x, y, n, mx, on = 'y', off = 'c', next = -1) => { for (let i = 0; i < mx; i++) Sumi.dot(ctx, x + i * 6 + 2.5, y + 2.5, 1.75, i === next ? (floor(Fx.now * 5) % 2 ? 'R' : on) : i < n ? on : off, .75); return mx * 6 - 1; };
 const fancyAt = (s, x, y, H, cols, o = {}, al = .5) => { const c = FONT.fancy(s, H, cols, o); ctx.drawImage(c, round(x - c.width * al), round(y)); return c.width; };
@@ -6394,7 +6405,7 @@ const UI = {
   // ── 싸우는 동안 ──
   slots(x0 = 6, y0 = 13, bare = 0) {
     const P = Gm.P, z = 22, g = 25, bl = floor(Fx.now * 5) % 2, slot = (x, y, id, lv, mx, ready, evo) => {
-      if (!id) { ctx.globalAlpha = .4; Sumi.box(ctx, x + 1, y + 1, z - 2, z - 2, SKB.void); ctx.globalAlpha = 1; return; } const n = min(mx, 6); if (ready && bl) Sumi.star(ctx, x + z / 2, y + z / 2, 17, PAL.y, 10, .74, Fx.now * 1.4); cell(x, y, z, id, ready && bl ? 'H' : evo ? 'm' : 'K', evo ? 'y' : 'k');
+      if (!id) { ctx.globalAlpha = .4; Sumi.box(ctx, x + 1, y + 1, z - 2, z - 2, SKB.void); ctx.globalAlpha = 1; return; } const n = min(mx, 6); if (ready && bl) Sumi.star(ctx, x + z / 2, y + z / 2, 17, PAL.y, 10, .74, Fx.now * 1.4); cell(x, y, z, id, ready && bl ? 'H' : 0, evo ? 'y' : 'k');
       const c = Sumi.keep('lv' + [n, lv, evo, z], z + 4, 8, g => { const w = (z - 1) / n; for (const k of [0, 1]) for (let i = 0; i < n; i++) { const a = 2 + i * w + 1.3, b = 2 + (i + 1) * w - .9, C = i < lv ? (evo ? PAL.R : PAL.y) : PAL.d; if (!k) Sumi.stroke(g, [[a, 4.2], [b, 4]], 2, '#140f1b'); else { Sumi.stroke(g, [[a, 4], [b, 3.8]], 1.1, C); if (i < lv) Sumi.stroke(g, [[a, 3.5], [b, 3.4]], .4, evo ? '#ffc0a8' : PAL.Y); } } }); ctx.drawImage(c, x - 1.5, y + z - 1);
     };
     for (let i = 0; i < maxW(); i++) { const w = P.W[i], ev = w && !!WEAPONS[w.id].from; if (w || !bare) slot(x0 + i * g, y0, w && w.id, w && (ev ? w.lv - 1 : w.lv), ev ? FORGE.max : W_LV, w && canEvolve(w), ev); } const ps = Object.keys(P.S); for (let i = 0; i < MAX_P; i++) if (ps[i]) slot(x0 + i * g, y0 + 30, ps[i], P.S[ps[i]], PASSIVES[ps[i]].max);
@@ -6678,12 +6689,12 @@ Object.assign(UI, {
   // 물건: 한 번이라도 손에 넣은 것만 그림과 설명이 보인다
   dex0(x, y, w, h) {
     const S = Save.d.seen, wide = w >= 430 || h < 262, mini = wide && h < 214, z = mini ? 22 : 26, g = mini ? 5 : 6, mid = w >= 430 ? 44 : 28, cols = wide ? 7 : floor((w + g) / (z + g)), gw = cols * (z + g) - g, gx = wide ? x : x + round((w - gw) / 2); let yy = y, cur = this.dx && (WEAPONS[this.dx] || PASSIVES[this.dx]) ? this.dx : null;
-    const grid = (title, L, c) => { text(ctx, title, gx, yy, 'k'); say(L.filter(id => S[c + '.' + id]).length + ' / ' + L.length, gx + gw, yy + 1, 'B', 1); yy += mini ? 20 : 23; L.forEach((id, i) => { const X = gx + (i % cols) * (z + g), Y = yy + floor(i / cols) * (z + g), got = S[c + '.' + id], f = () => { this.dx = got ? id : '?'; }, on = this.btn(X - 2, Y - 2, z + 4, z + 4, f, { on: f }); if (on || cur === id) pickBox(X, Y, z, z); cell(X, Y, z, got ? id : '?', c === 'p' ? 'f' : 'K'); if (on) cur = got ? id : '?'; }); yy += ceil(L.length / cols) * (z + g) + (mini ? 3 : h < 262 ? 6 : 12); };
+    const grid = (title, L, c) => { text(ctx, title, gx, yy, 'k'); say(L.filter(id => S[c + '.' + id]).length + ' / ' + L.length, gx + gw, yy + 1, 'B', 1); yy += mini ? 20 : 23; L.forEach((id, i) => { const X = gx + (i % cols) * (z + g), Y = yy + floor(i / cols) * (z + g), got = S[c + '.' + id], f = () => { this.dx = got ? id : '?'; }, on = this.btn(X - 2, Y - 2, z + 4, z + 4, f, { on: f }); if (on || cur === id) pickBox(X, Y, z, z); cell(X, Y, z, got ? id : '?'); if (on) cur = got ? id : '?'; }); yy += ceil(L.length / cols) * (z + g) + (mini ? 3 : h < 262 ? 6 : 12); };
     grid(LANG === 'ko' ? '무기' : 'Weapons', BASE_WEAPONS, 'w'); grid('장신구', Object.keys(PASSIVES), 'p'); const X = wide ? x + gw + mid : x, lw = wide ? w - gw - mid : w, end = y + h; if (wide) vair(x + gw + (mid >> 1), y, h); else hair(x, yy, w); let Y = wide ? y : yy + 14; const d = WEAPONS[cur] || PASSIVES[cur];
     if (!d) { lines(cur === '?' ? '아직 손에 넣지 못한 물건이다. 밤에 직접 집어 들면 여기에 적힌다.' : '밤에 직접 집어 든 물건만 여기에 적힌다.', X, wide ? y + round(h / 2) - 18 : Y, lw, 'B'); return; }
     // 다 들어가지 않는 창에서는 줄 사이를 줄여서라도 마지막 단계까지 적는다
     const low = h < 262 || lw < 210, what = d.what + (/[.?!]$/.test(d.what) ? '' : '.'), kind = WEAPONS[cur] ? '무기' : '장신구, ' + d.max + '단계까지', L1 = FONT.wrap(what, low ? lw : lw - 90, TS), L2 = FONT.wrap(d.desc, lw, TS), L3 = (d.ups || []).map(([s]) => FONT.wrap(s, lw - 46, TS)), n = L3.reduce((a, l) => a + l.length, 0) + L2.length, top = low ? 44 : max(86, 42 + L1.length * LS + 6), lh = wide ? clamp(floor((h - top - (low ? 20 : 24)) / (n + (low ? L1.length : 0))), 13, LS) : LS, row = (L, x, c) => { for (const l of L) { say(l, x, Y, c); Y += lh; } };
-    if (low) { cell(X, Y, 34, cur, WEAPONS[cur] ? 'K' : 'f'); text(ctx, d.name, X + 46, Y + 2, 'k'); say(kind, X + 46, Y + 21, 'B'); Y += top; row(L1, X, 'n'); Y += 2; }
+    if (low) { cell(X, Y, 34, cur); text(ctx, d.name, X + 46, Y + 2, 'k'); say(kind, X + 46, Y + 21, 'B'); Y += top; row(L1, X, 'n'); Y += 2; }
     else { const s = SPR['r_' + cur]; nook(X + 2, Y + 2, 72, 74, WEAPONS[cur] ? 'w' : 'p', () => { stand(X + 38, Y + 71, 44); blit(s, 0, 0, X + 38, Y + 63 - botOf(s)); }); text(ctx, d.name, X + 90, Y + 1, 'k'); say(kind, X + 90, Y + 20, 'B'); lines(what, X + 90, Y + 42, lw - 90, 'n'); Y += top; }
     hair(X, Y, lw); Y += low ? 9 : 12; row(L2, X, 'r'); Y += low ? 3 : 6; L3.forEach((l, i) => { say((i + 2) + '단계', X, Y, 'b'); row(l, X + 46, 'k'); });
   },
@@ -6691,7 +6702,7 @@ Object.assign(UI, {
   dex1(x, y, w, h) {
     const S = Save.d.seen, cols = w >= 480 ? 2 : 1, gut = 32, n = BASE_WEAPONS.length, done = BASE_WEAPONS.filter(id => S['w.' + WEAPONS[id].evo]).length, cw = floor((w - (cols - 1) * gut) / cols), avail = h - 26, per0 = ceil(n / cols), fits = avail / per0 >= 31, rh = fits ? min(40, floor(avail / per0)) : 36, per = fits ? per0 : max(1, floor((avail - 28) / rh)), pages = ceil(n / (per * cols)), P = (this.evBack && (this.pg.ev = floor(BASE_WEAPONS.indexOf(this.evBack) / (per * cols))), pages > 1) ? this.pager('ev', pages, x + w / 2, y + h - 20) : 0; text(ctx, '알아낸 진화', x, y, 'k'); say(done + ' / ' + n, x + FONT.width('알아낸 진화') + 10, y + 1, 'B'); if (w > 380) say('무기를 끝까지 키우면 단서를 얻는다', x + w, y + 1, 'B', 1);
     BASE_WEAPONS.slice(P * per * cols, (P + 1) * per * cols).forEach((id, i) => {
-      const d = WEAPONS[id], X = x + floor(i / per) * (cw + gut), r = i % per, Y = y + 26 + r * rh, m = Y + ((rh - 26) >> 1), got = S['w.' + id], clue = S['k.' + id], evo = S['w.' + d.evo], on = evo && this.btn(X - 5, Y, cw + 10, rh - 1, () => this.evoOpen(id), { ev: id }); if (on) { ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.roundRect(X - 5, Y, cw + 10, rh - 1, 4); ctx.fill(); } if (evo) Sumi.poly(ctx, [[X + cw - 5, Y + (rh >> 1) - 4], [X + cw - 1, Y + (rh >> 1) - .5], [X + cw - 5, Y + (rh >> 1) + 3]], on ? 'r' : 'c', 0, .8); if (r < per - 1) hair(X, Y + rh - 1, cw); cell(X, m, 26, got ? id : '?', 'K'); say('+', X + 35, m + 7, evo ? 'B' : 'c', .5); cell(X + 43, m, 26, evo ? d.need : '?', 'f'); say('→', X + 79, m + 7, evo ? 'r' : 'c', .5); cell(X + 89, m, 26, evo ? d.evo : '?', 'm'); const tx = X + 127, tw = cw - 127;
+      const d = WEAPONS[id], X = x + floor(i / per) * (cw + gut), r = i % per, Y = y + 26 + r * rh, m = Y + ((rh - 26) >> 1), got = S['w.' + id], clue = S['k.' + id], evo = S['w.' + d.evo], on = evo && this.btn(X - 5, Y, cw + 10, rh - 1, () => this.evoOpen(id), { ev: id }); if (on) { ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.roundRect(X - 5, Y, cw + 10, rh - 1, 4); ctx.fill(); } if (evo) Sumi.poly(ctx, [[X + cw - 5, Y + (rh >> 1) - 4], [X + cw - 1, Y + (rh >> 1) - .5], [X + cw - 5, Y + (rh >> 1) + 3]], on ? 'r' : 'c', 0, .8); if (r < per - 1) hair(X, Y + rh - 1, cw); cell(X, m, 26, got ? id : '?'); say('+', X + 35, m + 7, evo ? 'B' : 'c', .5); cell(X + 43, m, 26, evo ? d.need : '?'); say('→', X + 79, m + 7, evo ? 'r' : 'c', .5); cell(X + 89, m, 26, evo ? d.evo : '?'); const tx = X + 127, tw = cw - 127;
       if (evo) { say(WEAPONS[d.evo].name, tx, m - 1, 'r'); say(PASSIVES[d.need].name, tx, m + 15, 'B'); } else if (got && clue) { const L = FONT.wrap(d.clue, tw, TS); L.slice(0, 2).forEach((l, i) => say(l, tx, m + (L.length > 1 ? -1 : 7) + i * 16, 'k')); } else say(got ? d.name : '아직 모른다', tx, m + 7, got ? 'n' : 'b');
     }); if (this.evBack) { this.sel = max(0, this.btns.findIndex(b => b.ev === this.evBack)); this.evBack = null; }          // 자세한 쪽에서 돌아오면 보던 줄에 선다
   },
@@ -6726,7 +6737,7 @@ Object.assign(UI, {
     let mode = 0, rh = fit(two ? max(nw, np) : nw + np); if (rh < 24) { mode = !two && iw >= 270 ? 1 : 2; if (mode === 1 && (rh = fit(max(nw, np))) < 24) mode = 2; } const lh = mode === 2 ? 57 : (mode || two ? max(nw, np) : nw + np) * rh, ph = min(hmax, top + hg + lh + rl + pad - 4), x = wide ? round((W - mw - pw - 12) / 2) : round((W - mw) / 2), y = wide ? H - mh - (low ? 8 : 18) : bust + clamp(round((H - 20 - bust - mh - ph) * .7), 0, 86), side = wide && RL.length > 1 ? d => { this.rsel = (rs + d + RL.length) % RL.length; } : 0;
     this.peer(Gm.char, x + (mw >> 1), y); sheet(x, y, mw, mh); text(ctx, '잠시 멈춤', x + mw / 2, y + 18, 'k', .5); [['계속하기', () => this.go('play')], ['도감', () => { this.from = 'pause'; this.go('dex'); }], ['설정', () => { this.from = 'pause'; this.go('conf'); }], ['그만하기', () => { if (Gm.t < 15) { this.home(); return; } Gm.quit = 1; this.from = null; Save.finish(); this.go('result'); Snd.mood('none'); }]].forEach(([s, f], i) => { const c = wide ? 1 : 2, w = floor((mw - 40 - (c - 1) * 8) / c); this.plate(s, x + 20 + (i % c) * (w + 8), y + 44 + floor(i / c) * (bh + 8), w, f, { h: bh, side }); });
     const px = wide ? x + mw + 12 : round((W - pw) / 2), py = wide ? round((H - ph) / 2) : y + mh + 12, gut = 20, cw = floor((iw - (cols - 1) * gut) / cols), X0 = px + pad; let Y0 = py + top; sheet(px, py, pw, ph); L.forEach(([a, b], i) => { const X = X0 + (i % cols) * (cw + gut), Y = py + pad + floor(i / cols) * sp; say(a, X, Y, 'B'); say(b, X + cw, Y, 'k', 1); }); hair(X0, Y0, iw, 'c'); Y0 += hg;
-    if (mode === 2) this.slots(X0, Y0, 1); else { const col2 = mode || two, gx = mode ? 14 : 28, ew = col2 ? floor((iw - gx) / 2) : iw; E.forEach((e, i) => { const r = col2 && !e.w ? i - nw : i, X = X0 + (col2 && !e.w ? ew + gx : 0), Y = Y0 + r * rh, d = e.w ? WEAPONS[e.id] : PASSIVES[e.id]; cell(X, Y, 22, e.id, e.w ? (d.from ? 'm' : 'K') : 'f'); say(d.name, X + 31, Y + 5, d.from ? 'r' : 'k'); if (mode) return; const n = e.w && short(e.w.dealt / max(1, Gm.t - e.w.got)), v = e.w ? '초당 ' + n : e.lv + '단계'; say(e.w && sayW(d.name) + sayW(v) + 39 > ew ? n : v, X + ew, Y + 5, 'B', 1); }); }
+    if (mode === 2) this.slots(X0, Y0, 1); else { const col2 = mode || two, gx = mode ? 14 : 28, ew = col2 ? floor((iw - gx) / 2) : iw; E.forEach((e, i) => { const r = col2 && !e.w ? i - nw : i, X = X0 + (col2 && !e.w ? ew + gx : 0), Y = Y0 + r * rh, d = e.w ? WEAPONS[e.id] : PASSIVES[e.id]; cell(X, Y, 22, e.id); say(d.name, X + 31, Y + 5, d.from ? 'r' : 'k'); if (mode) return; const n = e.w && short(e.w.dealt / max(1, Gm.t - e.w.got)), v = e.w ? '초당 ' + n : e.lv + '단계'; say(e.w && sayW(d.name) + sayW(v) + 39 > ew ? n : v, X + ew, Y + 5, 'B', 1); }); }
     if (!RL.length) return; Y0 += lh + 2; hair(X0, Y0, iw, 'c'); Y0 += hg; const one = (id, i, on) => { const X = X0 + (i % per) * rp, Y = Y0 + floor(i / per) * 26, f = () => { this.rsel = i; }; if (!on) this.btn(X - 2, Y - 2, rp, 26, f, { on: f, side }); if (on) pickBox(X, Y, 22, 22); cell(X, Y, 22, id, SILK[RELICS[id].col][0]); }; RL.forEach((id, i) => one(id, i, 0)); one(RL[rs], rs, 1); Y0 += ceil(RL.length / per) * 26 + 3; say(RELICS[RL[rs]].name, X0, Y0, 'r'); lines(RELICS[RL[rs]].desc, X0, Y0 + 18, iw, 'k');
   },
   // ── 도전장 보내기 ──
@@ -7156,7 +7167,7 @@ Object.assign(UI, {
     if (more) { const go = d => { this.dx = WEAPONS[L[(i + d + L.length) % L.length]].evo; this.dxAt = this.t; Snd.play('swing2'); }, py = wide ? ay + ah + 12 : y + h - 24; this.plate('이전', cx - 78, py, 48, () => go(-1), { h: 22 }); this.plate('다음', cx + 30, py, 48, () => go(1), { h: 22 }); say((i + 1) + ' / ' + L.length, cx, py + 5, 'B', .5); }
     const X0 = wide ? x + aw + 28 : x, lw = wide ? w - aw - 28 : w, D = FONT.wrap(E.desc, lw, TS), Q = FONT.wrap(E.what, lw, TS), body = 34 + D.length * LS + 34 + Q.length * LS, room = wide ? h : y + h - foot - (ay + ah + 14), g = clamp(floor((room - body) / 5), 6, 15), tot = body + g * 5; let Y = (wide ? y + max(0, floor((h - tot) / 2)) : ay + ah + 14) + round((1 - k) * 6);
     fancyAt(E.name, X0 - 2, Y, 24, ['W', 'Y', 'o'], { rim: 'r' }, 0); Y += 34 + g - 4; for (const l of D) { say(l, X0, Y, 'r'); Y += LS; } Y += g - 2; hair(X0, Y, lw); Y += g;
-    cell(X0, Y, 34, E.from, 'K'); say('+', X0 + 45, Y + 11, 'B', .5); cell(X0 + 56, Y, 34, b.need, 'f'); text(ctx, b.name, X0 + 102, Y + 1, 'k'); say(PASSIVES[b.need].name, X0 + 102, Y + 20, 'B'); Y += 34 + g; hair(X0, Y, lw); Y += g; for (const l of Q) { say(l, X0, Y, 'n'); Y += LS; }
+    cell(X0, Y, 34, E.from); say('+', X0 + 45, Y + 11, 'B', .5); cell(X0 + 56, Y, 34, b.need); text(ctx, b.name, X0 + 102, Y + 1, 'k'); say(PASSIVES[b.need].name, X0 + 102, Y + 20, 'B'); Y += 34 + g; hair(X0, Y, lw); Y += g; for (const l of Q) { say(l, X0, Y, 'n'); Y += LS; }
   },
 });
 
