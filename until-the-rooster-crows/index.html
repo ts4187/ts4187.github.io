@@ -38,6 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1622;color-scheme:d
 <script>
 'use strict';
 {
+const VER = '6.2 58985af';
 // ───────── 공통 도구 ─────────
 const TAU = Math.PI * 2;
 const { sin, cos, abs, min, max, floor, ceil, round, sqrt, atan2, hypot, sign, PI } = Math;
@@ -476,7 +477,7 @@ const trFind = s => {
 const RULES = [
   [/^“(.+)”$/, (m, t) => '“' + t(m[1]) + '”'], [/^(금|은|헌) (.+)$/, (m, t) => { const r = t(m[2]); return HAN.test(r) ? undefined : { 금: 'Gold', 은: 'Silver', 헌: 'Old' }[m[1]] + ' ' + r; }], [/^(\d+)% 확률로 (두|세) 단계 오른다$/, m => m[1] + '% chance: up ' + (m[2] === '두' ? 'two' : 'three') + ' levels'], [/^\+(\d)단계$/, m => '+' + m[1] + (m[1] === '1' ? ' level' : ' levels')], [/^레벨 (\d+)$/, m => 'Level ' + m[1]], [/^(\d+)단계$/, m => 'Lv ' + m[1]], [/^끝없는 밤 (\d+)겹$/, m => 'Endless Night ' + m[1]], [/^벼리기 (\d+)$/, m => 'Forged ' + m[1]], [/^장신구, (\d+)단계까지$/, m => 'Charm, up to Lv ' + m[1]], [/^다시 뽑기 (\d+)번$/, m => 'Reroll x' + m[1]], [/^쫓아내기 (\d+)번$/, m => 'Banish x' + m[1]], [/^엽전 (\d+)냥으로 받는다$/, m => 'Take ' + m[1] + ' coins'], [/^\+(\d+)번$/, m => '+' + m[1]], [/^(\d+)장$/, m => m[1]],
   [/^새벽을 (\d+)번 맞음, 모두 ([\d,]+)마리$/, m => `Dawns seen: ${m[1]}, ghosts beaten: ${m[2]}`], [/^가장 오래 버틴 밤 (.+)$/, m => 'Longest night ' + m[1]], [/^새벽 (\d+)번$/, m => 'Dawn x' + m[1]], [/^최고 (\S+)$/, m => 'best ' + m[1]], [/^엽전 (\d+%)$/, m => 'coins ' + m[1]], [/^소문 (.+)$/, m => 'Rumors ' + m[1]], [/^([\d,]+)(번|마리)$/, m => m[1]], [/^(\d+)분$/, m => m[1] + ' min'], [/^초당 (.+)$/, m => m[1] + '/s'],
-  [/^(.+)에 쓰러졌다$/, (m, t) => 'Fell at ' + t(m[1])], [/^(.+)에게 당했다$/, (m, t) => 'Done in by ' + t(m[1])], [/^(.+)에 그만뒀다$/, (m, t) => 'Left at ' + t(m[1])], [/^성난 (.+)$/, (m, t) => 'Enraged ' + t(m[1])], [/^(.+?)[이가] 날뛴다!$/, (m, t) => t(m[1]) + ' goes berserk!'], [/^(.+?)[이가] 들썩인다$/, (m, t) => t(m[1]) + ' stirs'], [/^단서: (.+)$/, (m, t) => 'Clue: ' + t(m[1])],
+  [/^(.+)에 쓰러졌다$/, (m, t) => 'Fell at ' + t(m[1])], [/^(.+)에게 당했다$/, (m, t) => 'Done in by ' + t(m[1])], [/^(.+)에 그만뒀다$/, (m, t) => 'Left at ' + t(m[1])], [/^성난 (.+)$/, (m, t) => 'Enraged ' + t(m[1])], [/^(.+?)[이가] 날뛴다!$/, (m, t) => t(m[1]) + ' goes berserk!'], [/^(.+?)[이가] 들썩인다$/, (m, t) => t(m[1]) + ' stirs'], [/^단서: (.+)$/, (m, t) => 'Clue: ' + t(m[1])], [/^이름표는 (\S+) (\S+) (\d+)$/, (m, t) => `You are ${t(m[1])} ${t(m[2])} ${m[3]}`],
   [/^난이도 (\d+)단계\. (.+)$/, (m, t) => `Threat ${m[1]}. ` + t(m[2])], [/^(.+) 우두머리 (\d+)마리$/, (m, t) => `${m[2]} elite ` + t(m[1])], [/^(.+) 우두머리$/, (m, t) => 'Elite: ' + t(m[1])], [/^(날쌘|단단한|갈라지는|터지는|떼를 부르는|끈질긴) (.+)$/, (m, t) => t(m[1]) + ' ' + t(m[2])], [/^(.+), 45초 동안$/, (m, t) => t(m[1]) + ', 45 seconds'],
   [/^(.+)의 도전장: (.+) (20분 생존|[\d:]+), ([\d,]+)마리$/, (m, t) => `Challenge from ${m[1]}: ${t(m[2])}, ${m[3] === '20분 생존' ? 'survived 20 min' : m[3]}, ${m[4]} ghosts`], [/^(.+?)[을를] 넘어섰다!$/, m => `You passed ${m[1]}!`], [/^도전장 기록 (.+)$/, m => 'Their record: ' + m[1]], [/^(.+?)[을를] 이겼다!$/, m => `You beat ${m[1]}!`], [/^(.+)의 기록 (20분 생존|[\d:]+), ([\d,]+)마리$/, m => `${m[1]}: ${m[2] === '20분 생존' ? 'survived 20 min' : m[2]}, ${m[3]} ghosts`],
   [/^(.+)[.]$/, (m, t) => { const r = t(m[1]); return HAN.test(r) ? undefined : r + '.'; }],
@@ -495,6 +496,8 @@ const EN = {
   '필살기를 쓸 때 얼굴이 크게 지나간다.': 'Your face sweeps by when you use an ultimate.', '얼굴은 아껴 둔다': 'Saving the face for later', '주인공은 얼굴이지': 'A hero is all face', '화면이 끊기면 가볍게 바꾸자.': 'If the picture stutters, go lighter.',
   '눈치껏 맞추겠다': 'I will manage', '몸이 가뿐하다': 'Light on my feet', '이만하면 볼 만하다': 'Looks good enough', '먹 냄새까지 난다': 'I can smell the ink', '무슨 키가 무엇을 하는지 보고 바꾼다.': 'See what each key does, and change it.', '손에 익어야 산다': 'Learn it well, live longer',
   '창틀을 걷고 화면을 가득 채운다.': 'Drops the window frame and fills the screen.', '구경꾼이 더 들어와도 되겠다': 'Room for a bigger crowd', '꽉 찼다': 'Full house', '닭이 왜 안 우는지 처음부터 다시 본다.': 'See again why the rooster is not crowing.',
+  '기록 보내기': 'Send records', '만든 이에게 버틴 시간, 무기, 오류를 보낸다.': 'Sends your times, weapons and errors to the maker.', '입 꾹 다물고 있겠다': 'My lips are sealed', '한 판 기록을 만든 이에게 보낸다': 'Play records go to the maker', '이름은 안 보낸다. 설정에서 끌 수 있다': 'No names sent. Turn it off in Settings',
+  '졸린': 'Sleepy', '배고픈': 'Hungry', '용감한': 'Brave', '느긋한': 'Calm', '수줍은': 'Shy', '부지런한': 'Busy', '엉뚱한': 'Quirky', '씩씩한': 'Sturdy', '심심한': 'Bored', '점잖은': 'Proper', '말없는': 'Quiet', '두꺼비': 'Toad', '까치': 'Magpie', '호랑이': 'Tiger', '토끼': 'Rabbit', '너구리': 'Raccoon', '고양이': 'Cat', '강아지': 'Puppy', '거북이': 'Turtle', '참새': 'Sparrow', '부엉이': 'Owl', '송아지': 'Calf', '다람쥐': 'Squirrel',
   '내가 재운 건 아니다': 'I did not put him to sleep', '고른 것은 무대에 그대로 나타난다.': 'Whatever you pick shows up on the stage.', '잘 보고 가소': 'Enjoy the show', '방향키로도, 마우스를 누른 쪽으로도 걷는다.': 'Arrow keys walk too. With a mouse, hold to walk that way.',
   '구르는 동안에는 아무도 못 때린다.': 'Nothing can hit you in the middle of a roll.', '북이 가득 차면 쓴다. 주인공마다 다르다.': 'Ready when the drum is full. Every hero has their own.', 'Esc 로도 멈추고, 창을 벗어나도 멈춘다.': 'Esc pauses too. So does leaving the window.', '걷기': 'Walk',
   '누르고 끌기': 'Hold and drag', '다른 손가락으로 톡': 'Tap, second finger', '북을 톡': 'Tap the drum', '오른쪽 위를 톡': 'Tap, top right',
@@ -1773,7 +1776,7 @@ const ACH = [
 
 const Save = {
   key: 'dawn-rooster', d: null, news: [],
-  blank: () => ({ v: 4, coins: 0, shop: {}, best: {}, hero: {}, st: { beyond: 0, runs: 0, kills: 0, time: 0, wins: 0, long: 0, combo: 0, evo: 0, boss: 0, shrine: 0, thief: 0, ult: 0, clean: 0, bare: 0, purse: 0, hard: 0, duel: 0, wrestle: 0, axe: 0, bought: 0, clam: 0 }, seen: {}, kill: {}, ach: {}, conf: { music: 6, sfx: 8, shake: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1, view: 1, lang: /^ko/i.test(navigator.language || '') ? 'ko' : 'en', bind: {}, flash: 1, nums: 1, word: 1, cutin: 1, gfx: 0 }, name: '', pick: { char: 'sunra', stage: 'village', diff: 'normal' }, log: [] }),
+  blank: () => ({ v: 4, coins: 0, shop: {}, best: {}, hero: {}, st: { beyond: 0, runs: 0, kills: 0, time: 0, wins: 0, long: 0, combo: 0, evo: 0, boss: 0, shrine: 0, thief: 0, ult: 0, clean: 0, bare: 0, purse: 0, hard: 0, duel: 0, wrestle: 0, axe: 0, bought: 0, clam: 0 }, seen: {}, kill: {}, ach: {}, conf: { music: 6, sfx: 8, shake: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1, view: 1, lang: /^ko/i.test(navigator.language || '') ? 'ko' : 'en', bind: {}, flash: 1, nums: 1, word: 1, cutin: 1, gfx: 0, tell: 1 }, name: '', pick: { char: 'sunra', stage: 'village', diff: 'normal' }, log: [] }),
   load() {
     const b = this.d = this.blank(); let o = {}; try { o = JSON.parse(localStorage.getItem(this.key) || '{}'); } catch { }
     if (o.v >= 2) { for (const k in b) if (k !== 'v' && o[k] !== undefined) { if (typeof b[k] === 'object' && !Array.isArray(b[k])) Object.assign(b[k], o[k]); else b[k] = o[k]; } if (o.v === 2) for (const k in WEAPONS) if (WEAPONS[k].from) delete b.seen['w.' + k]; if (o.v < 4 && (b.best.bamboo?.t >= 300 || b.best.hell)) b.seen['open.hell'] = 1; }     // 3판에서 진화 짝이 새로 정해졌으니 진화는 처음부터 다시 알아낸다
@@ -1798,7 +1801,7 @@ const Save = {
   finish() {
     const G = Gm, d = this.d, s = d.st, F = G.fin || { t: 0, k: 0, c: 0, e: 0, tally: {} }, c = round((G.coins + G.spent - F.c) * G.D.coin); this.news = []; G.earn = F.e + c; d.coins += c; if (!G.fin) s.runs++; s.kills += G.kills - F.k; s.time += round(G.t - F.t); if (G.beyond) s.beyond = max(s.beyond || 0, floor(G.t - RUN_TIME)); s.long = max(s.long, floor(G.t)); s.combo = max(s.combo, G.comboMax); s.evo = max(s.evo, G.evolved.length); s.ult = max(s.ult, G.smN); s.purse = max(s.purse, floor(G.coins)); if (!G.hurtN) s.clean = max(s.clean, floor(G.t)); if (!Object.keys(G.P.S).length) s.bare = max(s.bare, floor(G.t));
     if (G.won) { s.wins++; if (G.diff === 'hard') s.hard++; } for (const k in G.tally) d.kill[k] = (d.kill[k] || 0) + G.tally[k] - (F.tally[k] || 0); const b = d.best[G.stage] ||= { t: 0, k: 0, w: 0 }; G.rec = floor(G.t) > floor(b.t) || (G.won && G.kills > b.k); b.t = max(b.t, G.t); b.k = max(b.k, G.kills); if (G.won) b.w++; { const h = d.hero[G.char] ||= { t: 0, w: 0 }; h.t = max(h.t, floor(G.t)); if (G.won) h.w++; }
-    if (G.fin) d.log.shift(); d.log.unshift({ c: G.char, s: G.stage, d: G.diff, t: floor(G.t), k: G.kills, l: G.P.lv, w: G.won || G.beyond ? 1 : 0 }); G.fin = { t: G.t, k: G.kills, c: G.coins + G.spent, e: G.earn, tally: { ...G.tally } }; d.log.length = min(d.log.length, 12); if (Duel.on && !G.duelWin && Duel.beat()) { s.duel++; G.duelWin = 1; } this.check(); this.put();
+    if (G.fin) d.log.shift(); d.log.unshift({ c: G.char, s: G.stage, d: G.diff, t: floor(G.t), k: G.kills, l: G.P.lv, w: G.won || G.beyond ? 1 : 0 }); G.fin = { t: G.t, k: G.kills, c: G.coins + G.spent, e: G.earn, tally: { ...G.tally } }; d.log.length = min(d.log.length, 12); if (Duel.on && !G.duelWin && Duel.beat()) { s.duel++; G.duelWin = 1; } this.check(); this.put(); Tell.end(G.won ? '닭이 울었다' : (G.beyond ? '새벽 뒤 ' : '') + (G.quit ? '그만뒀다' : '쓰러졌다'));
   },
 };
 
@@ -6319,6 +6322,8 @@ const EYES = { sunra: [104, 262], mudang: [105, 292], chakho: [94, 260], yeot: [
 const tri = (p, c) => Sumi.poly(ctx, p, c, 1.05, 1.2);
 const arrow = (x, y, d, c = 'y', b = 0) => tri([[x + d * (5 + b), y], [x - d * (3 - b), y - 5.5], [x - d * (3 - b), y + 5.5]], c);
 // 갈 수 있는 만큼 줄여 가며 여러 줄로 쓴다. 다음 줄의 y 를 돌려준다
+// 줄 수는 그대로 두고 줄마다 길이를 고르게 한다. 마지막 줄에 낱말 하나만 남지 않는다
+const evenL = (s, w) => { const n = FONT.wrap(s, w, TS).length; if (n > 1) while (w > 60 && FONT.wrap(s, w - 6, TS).length === n) w -= 6; return FONT.wrap(s, w, TS); };
 const lines = (s, x, y, w, col, lh = LS, mx = 9) => { FONT.wrap(s, w, TS).slice(0, mx).forEach(l => { say(l, x, y, col); y += lh; }); return y; };
 
 // 폰을 세로로 들면 자리가 넉넉하니 단추를 더 두툼하게 그린다
@@ -6326,7 +6331,7 @@ const fat = () => U.w < 480 && U.h >= 560 ? 8 : 0, tiny = () => U.css < 1.4;    
 
 const UI = {
   state: 'title', btns: [], sel: 0, t: 0, lock: 0, cards: [], chest: null, from: null, conf: null, toasts: [], ultAt: null, typing: false, pg: {}, note: null,
-  load() { Save.load(); this.conf = Save.d.conf; this.apply(); resize(); Duel.load(); if (Duel.on) { const o = Duel.on, p = Save.d.pick; Save.d.seen['open.' + o.s] = 1; p.stage = o.s; p.diff = o.d; } Save.check(); this.toasts.length = 0; if (!Save.d.st.runs && !Save.d.seen.story && !Duel.on) this.go('story'); },
+  load() { Save.load(); this.conf = Save.d.conf; this.apply(); resize(); Duel.load(); Tell.load(); if (Duel.on) { const o = Duel.on, p = Save.d.pick; Save.d.seen['open.' + o.s] = 1; p.stage = o.s; p.diff = o.d; } Save.check(); this.toasts.length = 0; if (!Save.d.st.runs && !Save.d.seen.story && !Duel.on) this.go('story'); },
   save() { Save.put(); },
   apply() { const c = this.conf; if (LANG !== c.lang) setLang(c.lang); this.hc = null; Snd.vol.music = c.music / 10; Snd.vol.sfx = c.sfx / 10; Snd.apply(); Fx.opt.shake = clamp(+c.shake || 0, 0, 2); Fx.opt.nums = c.nums; Fx.opt.flash = c.flash; Fx.opt.word = c.word; LVL.set(c.gfx === 1 ? 0 : 2); Pen.fit(); },
   go(s, sel = 0) { this.state = s; this.t = 0; this.fresh = 1; this.sel = sel; this.lock = .18; this.btns = []; Inp.dash = Inp.ult = 0; Inp.keys = s === 'play' ? Inp.keys : {}; Snd.duck(s === 'pause' || s === 'level' || (s !== 'play' && this.from === 'pause')); },
@@ -6361,10 +6366,10 @@ const UI = {
     }
   },
   // 먹은 새 그림이 다 풀릴 때까지 기다렸다가 걷힌다 (길어도 0.9초). 싸움이 시작되면 메뉴에서 쓰던 그림은 모두 버리고, 미리 그려 둔 책장만 끝까지 붙들어 둔다
-  start(o) { const p = Save.d.pick; newRun(o || { char: p.char, stage: p.stage, diff: p.diff }); this.from = null; this.iris = .96; Stash.n += 1e4; this.shelfWarm(); Stash.pin(Stash.n); for (const s of Stash.L) s.trim(99); Inky.rest(99, 0); this.go('play'); Snd.mood('stage'); },
-  home() { this.from = null; Gm.P = null; Stash.pin(-1); this.go('title'); Snd.mood('title'); },
+  start(o) { const p = Save.d.pick; Tell.end('새로 시작했다'); newRun(o || { char: p.char, stage: p.stage, diff: p.diff }); this.from = null; this.iris = .96; Stash.n += 1e4; this.shelfWarm(); Stash.pin(Stash.n); for (const s of Stash.L) s.trim(99); Inky.rest(99, 0); this.go('play'); Snd.mood('stage'); Tell.begin(); },
+  home() { Tell.end('바로 나갔다'); this.from = null; Gm.P = null; Stash.pin(-1); this.go('title'); Snd.mood('title'); },
   update(dt) {
-    this.t += dt; this.lock -= dt; if (this.iris > 0) { if (this.iris > .66 && Pen.set()) this.iris = .66; this.iris -= dt; } if (Tale.rp !== null) Tale.rp += dt; this.input(); if (this.toasts.length && !['level', 'chest', 'relic', 'trade', 'axe', 'ending', 'duel'].includes(this.state) && !(this.state === 'play' && Gm.banner)) { const q = this.toasts[0]; if (!q.t) Snd.play(q.k === 'ach' ? 'pouch' : q.k === 'clue' ? 'bell1' : 'evolve'); if ((q.t += dt) > (q.k === 'clue' ? 4 : 2.8)) this.toasts.shift(); } if (this.note && (this.note.t += dt) > 1.4) this.note = null;
+    this.t += dt; this.lock -= dt; if (this.iris > 0) { if (this.iris > .66 && Pen.set()) this.iris = .66; this.iris -= dt; } if (Tale.rp !== null) Tale.rp += dt; this.input(); if (this.toasts.length && !['level', 'chest', 'relic', 'trade', 'axe', 'ending', 'duel'].includes(this.state) && !(this.state === 'play' && Gm.banner)) { const q = this.toasts[0]; if (!q.t) Snd.play(q.k === 'ach' ? 'pouch' : q.k === 'clue' || q.k === 'tell' ? 'bell1' : 'evolve'); if ((q.t += dt) > (q.k === 'tell' ? 6 : q.k === 'clue' ? 4 : 2.8)) this.toasts.shift(); } if (this.note && (this.note.t += dt) > 1.4) this.note = null;
     if (this.state !== 'play') return; if (this.fly) this.flyStep(dt);
     if (!Gm.over && !Gm.won && !Gm.cut && !Gm.intro && !Gm.fall.length && !(Gm.P.joy > .5)) { if (Gm.newW && !Gm.ult) { Gm.newW = 0; this.levelUp(1); } else if (Gm.lvq > 0 && Fx.stopT <= 0 && !Gm.ult) { Gm.lvq--; this.levelUp(); } else if (Gm.chestq > 0 && Fx.stopT <= 0) { Gm.chestq--; this.chest = { items: openChest(Gm.rich), snd: 0 }; Gm.rich = 0; this.go('chest'); this.lock = .3; Snd.play('drumroll'); } else if (Gm.relq > 0 && Fx.stopT <= 0 && !Gm.ult) { Gm.relq--; this.relicUp(); } else if (Gm.gopen && Fx.stopT <= 0 && !Gm.ult) { const g = Gm.gopen; Gm.gopen = null; if (g === Gm.guest) { if (g.k === 'pedlar') this.trade(g); else this.axeUp(g); } } }
     if (Duel.on && !Gm.passed && Gm.stage === Duel.on.s && Gm.t > Duel.on.t && Duel.on.t > 5 && !Gm.over) { Gm.passed = 1; banner(josa(Duel.on.n, '을/를') + ' 넘어섰다!', '도전장 기록 ' + mmss(Duel.on.t), 2.8, 3); Snd.play('pouch'); }
@@ -6382,7 +6387,7 @@ const UI = {
   },
   toast() {
     if (this.note) { const w = sayW(this.note.s) + 32; paper(U.w / 2 - w / 2, U.h - 50, w, 26, 'dark'); say(this.note.s, U.w / 2, U.h - 43, 'w', .5); } const q = this.toasts[0]; if (!q || !q.t || this.state === 'ending' || this.state === 'duel') return;
-    const D = q.k === 'clue' ? 4 : 2.8, w = min(U.w - 16, max(200, sayW(q.b) + 78, sayW(q.a) + 78 + (q.coin ? 40 : 0))), k = q.t < .2 ? q.t / .2 : q.t > D - .2 ? max(0, (D - q.t) / .2) : 1, x = round(U.w / 2 - w / 2), y = round(-56 + ((this.state === 'play' ? 62 : 10) + 56) * easeOut3(k)); paper(x, y, w, 50, q.k === 'ach' ? 'paper' : 'gold'); Sumi.box(ctx, x + 11, y + 11, 28, 28, q.k === 'char' ? SKB.mug : SKB.dusk); if (q.k === 'char') clip(x + 11.5, y + 11.5, 27, 27, () => blit(SPR['h_' + q.id], 0, 0, x + 26, y + 44)); else blit(SPR['m_' + (q.k === 'ach' ? 'coins' : q.k === 'clue' ? q.id : 'lantern')], 0, 0, x + 25, y + 25);
+    const D = q.k === 'tell' ? 6 : q.k === 'clue' ? 4 : 2.8, w = min(U.w - 16, max(200, sayW(q.b) + 78, sayW(q.a) + 78 + (q.coin ? 40 : 0))), k = q.t < .2 ? q.t / .2 : q.t > D - .2 ? max(0, (D - q.t) / .2) : 1, x = round(U.w / 2 - w / 2), y = round(-56 + ((this.state === 'play' ? 62 : 10) + 56) * easeOut3(k)); paper(x, y, w, 50, q.k === 'ach' ? 'paper' : 'gold'); Sumi.box(ctx, x + 11, y + 11, 28, 28, q.k === 'char' ? SKB.mug : SKB.dusk); if (q.k === 'char') clip(x + 11.5, y + 11.5, 27, 27, () => blit(SPR['h_' + q.id], 0, 0, x + 26, y + 44)); else blit(SPR['m_' + (q.k === 'ach' ? 'coins' : q.k === 'clue' ? q.id : 'lantern')], 0, 0, x + 25, y + 25);
     say(q.a, x + 52, y + 10, 'r'); say(q.b, x + 52, y + 27, 'k'); if (q.coin) say('+' + q.coin, x + w - 14, y + 10, 'B', 1);
   },
 
@@ -6437,9 +6442,16 @@ const UI = {
     if (s !== this.tipS) { this.tipS = s; this.tipT = Fx.now; } if (!s) return;
     const L = FONT.wrap(s, W - 56, TS), w = min(W - 10, max(...L.map(sayW)) + 46), h = L.length * LS + 3, k = clamp((Fx.now - this.tipT) / .2, 0, 1), x = round(W / 2 - w / 2); clip(x - 14, y - 7, (w + 28) * k, h + 8, () => Sumi.swash(ctx, x, y - 5, w, h, '#1b1622', .78, 4)); if (k >= 1) L.forEach((q, i) => say(q, W / 2, y + i * LS, 'W', .5, 'k'));      // 붓으로 한 번 쓸고 그 위에 적는다
   },
+  // 세로 화면에서는 시계 밑에 두목 막대, 황소 막대, 씨름 칸이 쌓인다. 이어 잡은 수는 늘 그 밑에 앉는다
+  comboY() { const n = Gm.boss.length; return U.w < 480 ? 122 + n * 27 + (Gm.ride ? n ? 55 : 42 : Gm.match ? 46 : 0) : 82; },
   combo() {
-    const n = Gm.combo, W = U.w, nar = W < 480; if (n >= 10) { const tier = n >= 500 ? 3 : n >= 200 ? 2 : n >= 60 ? 1 : 0, age = Fx.now - (Gm.comboP || 0), H = 18 + tier * 5 + (age < .05 ? 3 : 0), c = FONT.fancy(String(n), H, [['W', 'W', 'S'], ['Y', 'y', 'o'], ['Y', 'o', 'r'], ['W', 'R', 'r']][tier]), y = nar ? 122 : 82, x = W - 8, col = ['w', 'Y', 'o', 'R'][tier]; ctx.drawImage(c, x - c.width - sayW('연속') - 4, y + 36 - c.height); say('연속', x, y + 19, col, 1, 'k'); this.bar(x - 71, y + 37, 70, 3, Gm.comboT / 2, [col], { lw: .9, r: 1.5, bg: 'k' }); }
-    const q = Gm.chuim; if (q) { const t = q.t, H = round(min(34, 22 + q.i * 1.2) * (t < .05 ? 1.5 : t < .1 ? 1.2 : 1)); if (t > .85 && floor(t * 30) % 2) return; const cy = round(q.lo ? U.h * .7 : U.h * (nar ? .27 : .2) + 14), cw = fancyAt(q.s, W / 2, cy - t * 5 - (H - 22) / 2, H, q.i > 5 ? ['W', 'R', 'r'] : q.i > 2 ? ['Y', 'o', 'r'] : ['W', 'Y', 'o'], { rim: 'W', sk: .18 }); this.chb = [W / 2 - cw / 2, cy - 6, cw, H + 18]; }
+    const n = Gm.combo, W = U.w, nar = W < 480, to = this.comboY(); this.cby = n < 10 || !(abs(this.cby - to) < 120) ? to : lerp(this.cby, to, .2); if (n >= 10) { const tier = n >= 500 ? 3 : n >= 200 ? 2 : n >= 60 ? 1 : 0, age = Fx.now - (Gm.comboP || 0), H = 18 + tier * 5 + (age < .05 ? 3 : 0), c = FONT.fancy(String(n), H, [['W', 'W', 'S'], ['Y', 'y', 'o'], ['Y', 'o', 'r'], ['W', 'R', 'r']][tier]), y = round(this.cby), x = W - 8, col = ['w', 'Y', 'o', 'R'][tier]; const B = this.cbb = [x - c.width - sayW('연속') - 4, y + 36 - c.height, c.width, c.height]; ctx.drawImage(c, B[0], B[1]); say('연속', x, y + 19, col, 1, 'k'); this.bar(x - 71, y + 37, 70, 3, Gm.comboT / 2, [col], { lw: .9, r: 1.5, bg: 'k' }); }
+    // 추임새. 세로 화면에서는 쌓인 막대 밑에 뜨고, 연속 수와 높이가 겹치면 왼쪽으로 비켜 뜬다. 긴 말은 자리에 맞게 줄인다
+    const q = Gm.chuim; if (q) {
+      const t = q.t, C = q.i > 5 ? ['W', 'R', 'r'] : q.i > 2 ? ['Y', 'o', 'r'] : ['W', 'Y', 'o'], o = { rim: 'W', sk: .18 }, cy = round(q.lo ? U.h * .7 : nar ? max(U.h * .27 + 14, to + 10) : U.h * .2 + 14); if (t > .85 && floor(t * 30) % 2) return;
+      if (!q.h) { const B = this.cbb, h = min(34, 22 + q.i * 1.2), w = FONT.fancy(q.s, round(h), C, o).width, side = n >= 10 && cy - 12 < B[1] + B[3] && cy + h + 12 > B[1], k = clamp((side ? B[0] - 8 : W - 12) / w, .45, 1), r = w * k / 2; q.h = h * k; q.cx = side ? max(r + 2, min(W / 2, B[0] - r - 6)) : W / 2; }
+      const H = round(q.h * (t < .05 ? 1.5 : t < .1 ? 1.2 : 1)), cw = fancyAt(q.s, q.cx, cy - t * 5 - (H - 22) / 2, H, C, o); this.chb = [q.cx - cw / 2, cy - 6, cw, H + 18];
+    }
   },
   // 신명 북: 다 차면 두드려 필살기를 쓴다
   drumGauge() {
@@ -6651,7 +6663,7 @@ Object.assign(UI, {
 
   // ── 새벽을 맞았을 때 ──
   v_ending() {
-    const W = U.w, H = U.h, t = this.t, k = easeOut3(clamp(t / .5, 0, 1)); fancyAt('날이 밝았다', W / 2, 18 - (1 - k) * 70, W > 380 ? 44 : 32, ['W', 'Y', 'o'], { rim: 'r' }); const s = { village: '마을 사람들은 아무 일 없었다는 듯 배추에 물을 줬다.', bamboo: '대숲에는 바람 소리만 남았다. 누가 불러도 대답은 하지 말자.', sea: '물이 빠진 갯벌에 조개 캐는 소리만 남았다. 용왕은 토끼를 잊기로 했다.', hell: '염라대왕이 장부를 덮으며 말했다. “오늘은 이만.”' }[Gm.stage], L = FONT.wrap(s, min(W - 60, 420), TS), h = L.length * LS + 26, y = H - 50 - h; if (t > 1) { const w = max(...L.map(sayW)) + 56; sheet(W / 2 - w / 2, y, w, h); L.forEach((l, i) => say(l, W / 2, y + 16 + i * LS, 'k', .5)); }
+    const W = U.w, H = U.h, t = this.t, k = easeOut3(clamp(t / .5, 0, 1)); fancyAt('날이 밝았다', W / 2, 18 - (1 - k) * 70, W > 380 ? 44 : 32, ['W', 'Y', 'o'], { rim: 'r' }); const s = { village: '마을 사람들은 아무 일 없었다는 듯 배추에 물을 줬다.', bamboo: '대숲에는 바람 소리만 남았다. 누가 불러도 대답은 하지 말자.', sea: '물이 빠진 갯벌에 조개 캐는 소리만 남았다. 용왕은 토끼를 잊기로 했다.', hell: '염라대왕이 장부를 덮으며 말했다. “오늘은 이만.”' }[Gm.stage], L = W < 480 ? tr(s).replace(/([.”]) /g, '$1|').split('|').flatMap(q => evenL(q, W - 84)) : FONT.wrap(s, 420, TS), h = L.length * LS + 26, y = H - 50 - h; if (t > 1) { const w = max(...L.map(sayW)) + 56; sheet(W / 2 - w / 2, y, w, h); L.forEach((l, i) => say(l, W / 2, y + 16 + i * LS, 'k', .5)); }
     if (this.fresh) this.asked = 0; if (t > 1.4) { const bw = min(150, floor((W - 36) / 2)), by = H - 44, end = () => { this.go('result'); this.lock = .3; }; this.plate('더 버틴다', W / 2 - bw - 6, by, bw, stayUp, { h: 30, gold: 1 }); this.plate('마무리한다', W / 2 + 6, by, bw, end, { h: 30 }); this.back = end; if (!this.asked) { this.asked = 1; this.sel = 1; } }
   },
 
@@ -6899,7 +6911,7 @@ Object.assign(UI, {
     const g = Gm.guest, W = U.w, H = U.h, nar = W < 480; if (Gm.gn) say(Gm.gn, W / 2, H / 2 + 34, 'Y', .5, 'k');
     if (g && g.st === 'wait' && !g.done && !onScreen(g, -4)) { const [x, y, a] = point(g, GUEST[g.k].col), bx = round(x - cos(a) * 22), by = round(y - sin(a) * 22), [hx, hy] = { pedlar: [8, -25], wrestler: [4, -37], sansin: [2, -31] }[g.k]; Sumi.dot(ctx, bx, by, 12, g.left < 10 && floor(g.t * 5) % 2 ? 'r' : 'K', 1.2); hoop(bx, by, 11.4, .8, 'c'); ctx.save(); ctx.beginPath(); ctx.arc(bx, by, 11.5, 0, TAU); ctx.clip(); blit(SPR[g.k], 0, 0, bx - hx, by - hy); ctx.restore(); }
     const m = Gm.match, bw = 228, x = round((W - bw) / 2), y = nar ? 128 : H - 48; if (m) { paper(x, y, bw, 34, 'dark'); const dot = (X, on, c) => { Sumi.dot(ctx, X, y + 17, 5, on ? c : 'd', 1); if (on) Sumi.dot(ctx, X - 1.6, y + 15.4, 1.3, 'W'); }; say('나', x + 16, y + 11, 'W'); for (let i = 0; i < 2; i++) { dot(x + 44 + i * 16, m.me > i, 'y'); dot(x + bw - 74 - i * 16 + 6, m.him > i, 'R'); } say('도깨비', x + bw - 14, y + 11, 'W', 1); text(ctx, String(max(0, ceil(m.clock))), x + bw / 2, y + 9, m.clock < 10 ? 'R' : 'Y', .5); }
-    const r = Gm.ride; if (r) { const w = 176, y = (nar ? 128 : H - 48) + (Gm.boss.length ? nar ? 40 : -30 : 0), X = round((W - w) / 2), k = clamp(1 - r.t / r.d, 0, 1); paper(X, y + 4, w, 26, 'dark'); say('황소', X + 12, y + 11, 'Y'); const l = 48 + (LANG === 'en' ? 4 : 0); this.bar(X + l, y + 13, w - l - 13, 8, k, ['y', 'Y', 'o'], { bg: 'K' }); }
+    const r = Gm.ride; if (r) { const w = 176, n = Gm.boss.length, y = (nar ? 128 : H - 48) + (n ? nar ? 13 + n * 27 : -3 - n * 27 : 0), X = round((W - w) / 2), k = clamp(1 - r.t / r.d, 0, 1); paper(X, y + 4, w, 26, 'dark'); say('황소', X + 12, y + 11, 'Y'); const l = 48 + (LANG === 'en' ? 4 : 0); this.bar(X + l, y + 13, w - l - 13, 8, k, ['y', 'Y', 'o'], { bg: 'K' }); }
   },
 });
 
@@ -7867,6 +7879,7 @@ const SETS = {
   cutin: { s: '필살기 컷인', L: ['끔', '켬'], d: '필살기를 쓸 때 얼굴이 크게 지나간다.', j: ['얼굴은 아껴 둔다', '주인공은 얼굴이지'] },
   keys: { s: '조작', d: '무슨 키가 무엇을 하는지 보고 바꾼다.', j: ['손에 익어야 산다'] },
   full: { s: '전체 화면', L: ['끔', '켬'], d: '창틀을 걷고 화면을 가득 채운다.', j: ['구경꾼이 더 들어와도 되겠다', '꽉 찼다'] },
+  tell: { s: '기록 보내기', L: ['끔', '켬'], d: '만든 이에게 버틴 시간, 무기, 오류를 보낸다.', get j() { return ['입 꾹 다물고 있겠다', '이름표는 ' + (Tell.d?.id || '')]; } },
   story: { s: '이야기 다시 보기', d: '닭이 왜 안 우는지 처음부터 다시 본다.', j: ['내가 재운 건 아니다'] },
   rest: { s: '', d: '고른 것은 무대에 그대로 나타난다.', j: ['잘 보고 가소'] },
 };
@@ -7929,7 +7942,7 @@ const Booth = {
   bam(s, x, y, q, H = 24, C = ['W', 'Y', 'o']) { if (!UI.conf.word || q < 0 || q > .85 || (q > .65 && floor(q * 34) % 2)) return; const o = this.o, g = o.w * (1 - this.open) / 2 + 3; let half = FONT.fancy(s, H, C, { rim: 'r', sk: .14 }).width / 2; if (half * 2 > o.w - g * 2 && H > 22) { H = 22; half = FONT.fancy(s, H, C, { rim: 'r', sk: .14 }).width / 2; } x = half * 2 > o.w - g * 2 ? o.x + o.w / 2 : clamp(x, o.x + g + half, o.x + o.w - g - half); fancyAt(s, x, max(this.o.y + 13, y - q * 14), round(H * (q < .05 ? 1.4 : q < .1 ? 1.16 : 1)), C, { rim: 'r', sk: .14 }); },
   bolt(x, y0, y1, sd) { const Q = []; let X = x + 14; for (let y = y0 - 4, i = 0; y < y1; y += 10, i++) { X = lerp(x, X, .3) + (hash2(i, sd) - .5) * 30; Q.push([X, y]); } Q.push([x, y1]); const f = k => u => k * (1 - u * .35); Sumi.stroke(ctx, Q, f(5), '#140f1b'); Sumi.stroke(ctx, Q, f(3.7), 'U'); Sumi.stroke(ctx, Q, f(2.3), 'a'); Sumi.stroke(ctx, Q, f(1), 'W'); for (const i of [2, 5]) if (Q[i]) { const [a, b] = Q[i], d = hash2(i, sd + 4) > .5 ? 1 : -1; Sumi.stroke(ctx, [[a, b], [a + d * 9, b + 7], [a + d * 12, b + 17]], u => 1.8 * (1 - u) + .1, 'a'); } },
   // 지금 대목에서 무대가 얼마나 흔들릴 때인가
-  jolt(act, t) { const lv = UI.conf.shake; if (!lv || ['lang', 'music', 'view', 'story', 'full'].includes(act)) return [0, 0]; let q = t % this.P - this.HIT; if (act === 'cutin' || act === 'ult' || act === 't_ult') q -= 1.05; if (['up', 'down', 'left', 'right', 'dash', 'pause', 't_walk', 't_dash', 't_pause'].includes(act)) return [0, 0]; const d = act === 'shake' ? .5 : .28; if (q < 0 || q > d) return [0, 0]; const a = [0, 2, 6][lv] * (1 - q / d), f = floor(q * 45); return [round((hash2(f, 3) - .5) * 2 * a), round((hash2(f, 8) - .5) * 1.4 * a)]; },
+  jolt(act, t) { const lv = UI.conf.shake; if (!lv || ['lang', 'music', 'view', 'story', 'full', 'tell'].includes(act)) return [0, 0]; let q = t % this.P - this.HIT; if (act === 'cutin' || act === 'ult' || act === 't_ult') q -= 1.05; if (['up', 'down', 'left', 'right', 'dash', 'pause', 't_walk', 't_dash', 't_pause'].includes(act)) return [0, 0]; const d = act === 'shake' ? .5 : .28; if (q < 0 || q > d) return [0, 0]; const a = [0, 2, 6][lv] * (1 - q / d), f = floor(q * 45); return [round((hash2(f, 3) - .5) * 2 * a), round((hash2(f, 8) - .5) * 1.4 * a)]; },
   play(act, t, o) {
     const c = UI.conf, P = this.P, HIT = this.HIT, lap = floor(t / P), u = t % P, q = u - HIT, cx = o.x + (o.w >> 1), fy = o.y + o.h - 7 + round(clamp(138 - o.h, 0, 14)), hx = cx - 40, gx = cx + 32, foe = ['maiden', 'egg', 'reaper'][lap % 3], ty = fy - 84;
     if (lap !== this.lap && q >= 0 && q < .2) { this.lap = lap; if (this.ring) { this.ring = 0; Snd.play('jing'); } }
@@ -8030,7 +8043,7 @@ const Booth = {
 };
 
 Object.assign(UI, {
-  confRows() { return ['lang', 'music', 'sfx', 'shake', 'view', 'gfx', 'flash', 'nums', 'word', 'cutin', 'keys', ...(document.documentElement.requestFullscreen ? ['full'] : []), ...(this.from === 'pause' ? [] : ['story'])]; },
+  confRows() { return ['lang', 'music', 'sfx', 'shake', 'view', 'gfx', 'flash', 'nums', 'word', 'cutin', 'keys', ...(document.documentElement.requestFullscreen ? ['full'] : []), ...(Tell.d ? ['tell'] : []), ...(this.from === 'pause' ? [] : ['story'])]; },
   // 차림표 한 장. K: 줄 이름들, row(이름, 가로, 세로, 너비, 높이, 골랐나), foot: 맨 아래 단추들
   bill(L, K, bk, row, foot, title) {
     sheet(L.x, L.y, L.w, L.h); if (!L.b) board(title, U.w / 2, max(2, L.y - 26), 16); const rows = L.rows || K.length, y0 = L.y + (L.b ? 14 : 18); K.forEach((k, i) => { const X = L.x + L.pad + floor(i / rows) * (L.cw + L.gut), r = i % rows, Y = y0 + r * L.rh, on = this.btn(X - 8, Y, L.cw + 16, L.rh, ...bk(k)); this.btns[i].seq = 1; if (on) Sumi.swash(ctx, X - 10, Y - .5, L.cw + clamp(L.gut + 2, 20, 24), L.rh, 'r', 1, 3, .05); row(k, X, Y + ((L.rh - 12) >> 1), L.cw, on, Y); });
@@ -8065,6 +8078,57 @@ Object.assign(UI, {
   },
 });
 
+// ───────── 소식 ─────────
+// 친구들 링크에서 한 판이 어떻게 갔는지를 만든 이의 표에 적는다: 버틴 시간, 무기, 기기, 1초에 몇 장, 오류
+// 이름은 보내지 않는다. 기기마다 지은 이름표(졸린 두꺼비 37)로만 가른다. 처음 한 번 알린 뒤부터 보내고 설정에서 끌 수 있다
+// 받을 곳(URL)이 비었거나, 친구들 링크(HOST)가 아니거나, 시험 도구가 연 창이면 아무것도 하지 않는다. 받는 쪽은 dev/tell/receiver.gs 이고 칸을 바꾸면 함께 바꾼다
+const Tell = {
+  URL: 'https://script.google.com/macros/s/AKfycbzNWhXTcEQ74G_ETFtSaK3VSk66jjc4c2v4ybqjb1E-lG-00QrqEa3aUOjJcSV6FDOA/exec', HOST: 'ts4187.github.io', key: 'dawn-rooster-tell', d: null, s: null, r: null, errs: 0, out: 0, seen: '',
+  A: ['졸린', '배고픈', '용감한', '느긋한', '수줍은', '부지런한', '엉뚱한', '씩씩한', '심심한', '날쌘', '점잖은', '말없는'], B: ['두꺼비', '까치', '호랑이', '토끼', '너구리', '고양이', '강아지', '거북이', '참새', '부엉이', '송아지', '다람쥐'],
+  ready() { return !!this.URL && location.hostname === this.HOST && !navigator.webdriver; },
+  uid: () => Date.now().toString(36) + rint(1296, 46655).toString(36),
+  // 알림이 떠 있는 동안은 보내지도, 알렸다고 적지도 않는다. 읽고 끌 틈을 두고, 다 뜨기 전에 창을 닫으면 다음에 다시 알린다
+  hush: () => UI.toasts.some(q => q.k === 'tell'),
+  keep() { return { ...this.d, told: this.d.told && !this.hush() ? 1 : 0 }; },
+  put() { try { localStorage.setItem(this.key, JSON.stringify(this.keep())); } catch { } },
+  load() {
+    if (this.d || !this.ready()) return; let o = {}; try { o = JSON.parse(localStorage.getItem(this.key) || '{}') || {}; } catch { }
+    this.d = { id: /^\S+ \S+ \d\d$/.test(o.id) ? o.id : pick(this.A) + ' ' + pick(this.B) + ' ' + rint(10, 99), told: o.told ? 1 : 0, run: o.run || 0, late: Array.isArray(o.late) ? o.late : [] };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else { this.out = 0; if (this.r) this.r.sent = this.r.mark = -99; } }); addEventListener('pagehide', () => this.away());
+    addEventListener('error', e => { if (e.error) this.oops(e.message, e.error.stack); }); addEventListener('unhandledrejection', e => this.oops('P ' + (e.reason?.message || e.reason), e.reason?.stack));
+  },
+  dev() {
+    const u = navigator.userAgent, i = /iPhone/.test(u), v = /Version\/(\d+\.\d+)/.exec(u), a = /Android (\d+)/.exec(u);
+    const os = i ? '아이폰' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? '아이패드' : a ? '안드로이드 ' + a[1] : /Macintosh/.test(u) ? '맥' : /Windows/.test(u) ? '윈도우' : '그 밖';
+    return os + ', ' + (/KAKAOTALK/i.test(u) ? '카카오톡 안' : /NAVER/i.test(u) ? '네이버 앱 안' : /Instagram|FBAN|FBAV|Line\//.test(u) ? '다른 앱 안' : /SamsungBrowser/.test(u) ? '삼성 인터넷' : /Whale/.test(u) ? '웨일' : /Edg/.test(u) ? '엣지' : /Firefox|FxiOS/.test(u) ? '파이어폭스' : /Chrome|CriOS/.test(u) ? '크롬' : /Safari/.test(u) ? '사파리' + (v ? ' ' + v[1] : '') : '그 밖');
+  },
+  // 구글 계정이 여럿이면 쿠키를 보고 엉뚱한 계정으로 이을 때가 있어 쿠키를 빼고 보낸다. 창이 닫히는 중에도 끝까지 간다. 못 갔으면 두었다가 다음에 켤 때 보낸다
+  send(s) { try { fetch(this.URL, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: s }).catch(() => { this.d.late = [...this.d.late, s].slice(-6); this.put(); }); } catch { } },
+  post(k, o) { if (this.d?.told && UI.conf.tell && !this.hush()) this.send(JSON.stringify({ v: 1, k, p: this.d.id, dev: this.dev(), ver: VER, ...o })); },
+  sum() {
+    const G = Gm, P = G.P, r = this.r, L = o => Object.entries(o).map(([k, v]) => (PASSIVES[k] || {}).name + ' ' + v).join(', ');
+    return { r: r.id, n: ++r.n, e: r.e, c: CHARS[G.char].name, st: STAGES[G.stage].name, df: DIFF[G.diff].name, t: floor(G.t), lv: P.lv, kl: G.kills, co: floor(G.coins + G.spent), w: P.W.map(w => WEAPONS[w.id].name + ' ' + w.lv).join(', '), tr: L(P.S), rl: G.rl.map(k => RELICS[k].name).join(', '), who: G.who === 'elite' ? '터지는 우두머리' : ENEMIES[G.who]?.name || '', cb: G.comboMax, u: G.smN, fps: round(r.f / (r.s || 1)), slow: round(r.slow / (r.f || 1) * 1000) / 10, q: Pen.on ? Pen.q : 0, inp: { touch: '손가락', key: '자판', mouse: '마우스', pad: '패드' }[Inp.last] || '', er: this.errs };
+  },
+  // 켤 때 한 줄. 지난번에 판을 하다 인사 없이 꺼졌으면 그 판도 마저 적는다. 적어 둔 뒤에 한 번 더 보냈을 수 있어 번호(n)는 넉넉히 건너뛴다
+  open() {
+    const d = this.d, S = this.s = { id: this.uid(), n: 0, at: performance.now(), runs: this.r ? 1 : 0, last: d.run ? '갑자기 꺼졌다' : '' }; for (const s of d.late.splice(0)) this.send(s); if (d.run) { this.post('run', { ...d.run, n: d.run.n + 9, e: '갑자기 꺼졌다' }); d.run = 0; } this.put(); let g = ''; try { const c = Post.gl, x = c.getExtension('WEBGL_debug_renderer_info'); g = String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); } catch { } S.gpu = g; this.visit();
+  },
+  visit() { const S = this.s, t = Save.d.st; if (S) this.post('open', { r: S.id, n: ++S.n, scr: innerWidth + 'x' + innerHeight + ', ' + round(devicePixelRatio * 100) / 100 + '배', gpu: S.gpu, pen: Pen.on ? '붓' : Post.gl ? '도트' : '2D', ln: LANG, runs: t.runs, long: t.long, stay: round((performance.now() - S.at) / 1000), now: S.runs, last: S.last }); },
+  begin() { if (!this.d) return; this.r = { id: this.uid(), n: 0, e: '하는 중', f: 0, s: 0, slow: 0, w: 0, mark: -99, sent: this.hush() ? -99 : 0, done: 0 }; if (this.s) this.s.runs++; this.post('run', this.sum()); },
+  end(e) { const r = this.r; if (!r || r.done || !Gm.P) return; r.e = e; r.done = 1; this.post('run', this.sum()); this.d.run = 0; this.put(); },
+  away() { if (this.out) return; this.out = 1; const r = this.r; if (r && !r.done && Gm.P) this.post('run', { ...this.sum(), e: '자리를 비웠다' }); this.d.run = 0; this.put(); this.visit(); },
+  // 자리에는 줄과 칸만 남긴다. 주소를 통째로 떼야 대결 링크(#d=)에 든 이름이 딸려 가지 않는다
+  oops(m, w) { if (!this.s || this.errs >= 5 || this.seen === m) return; this.errs++; this.seen = m; const cut = l => l.replace(/\(?\w+:\/\/[^\s)]*?(:\d+:\d+)\)?$/, '$1').replace(/\w+:\/\/\S*/g, ''); this.post('err', { m: cut(String(m)).slice(0, 200), w: String(w || '').split('\n').map(l => l.trim()).filter(l => /:\d+:\d+/.test(l)).slice(0, 4).map(cut).join(' < ').slice(0, 300), ui: UI.state, t: floor(Gm.t || 0) }); },
+  // 화면 한 장마다. d: 앞 장에서 흐른 시간(초)
+  beat(d) {
+    if (!this.d) return; if (!UI.conf.tell) { if (this.d.run || this.d.late.length) { this.d.run = 0; this.d.late = []; this.put(); } return; }
+    if (!this.d.told) { if (['title', 'select', 'where'].includes(UI.state) && !UI.toasts.length) { this.d.told = 1; UI.toasts.push({ k: 'tell', a: '한 판 기록을 만든 이에게 보낸다', b: '이름은 안 보낸다. 설정에서 끌 수 있다', t: 0 }); } return; }
+    if (this.hush()) return; if (!this.s) this.open(); if (Post.lost && !this.lost) { this.lost = 1; this.oops('그래픽이 끊겼다'); } const r = this.r; if (!r || !Gm.P) return;
+    if (r.done) { if (!Gm.beyond || Gm.over || UI.state !== 'play') return; r.done = 0; r.e = '끝없는 밤'; }
+    if (UI.state === 'play' && d > 0 && d < 1) { r.f++; r.s += d; if (d > .05) r.slow++; } r.w += min(d, 1); if (r.w - r.mark >= 10) { r.mark = r.w; this.d.run = this.sum(); this.put(); } if (r.w - r.sent >= 60) { r.sent = r.w; this.post('run', this.sum()); }
+  },
+};
+
 // ───────── 시작 ─────────
 // 아이폰의 홈 막대처럼 화면 아래를 가리는 것의 높이. 배경은 끝까지 채우고 글자와 단추만 그 위로 올린다
 let ruler; const safeB = () => { if (!ruler) { ruler = document.createElement('div'); ruler.style.cssText = 'position:fixed;left:0;bottom:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom)'; document.body.append(ruler); } return parseFloat(getComputedStyle(ruler).paddingBottom) || 0; };
@@ -8094,7 +8158,7 @@ function advance(dt) {                                   // 실제 시간 dt 만
   if (Gm.P) { if (!moved) { for (const a of [Gm.en, Gm.pr, Gm.sh, Gm.cp]) keepPos(a); Gm.P.ox = Gm.P.x; Gm.P.oy = Gm.P.y; } camera(dt); }
 }
 function loop(t) {
-  requestAnimationFrame(loop); let dt = min(.1, (t - lastT) / 1000 || 0); lastT = t; HZ.avg += (clamp(dt, .003, .05) - HZ.avg) * .04; if (abs(dt - DT) < .003) dt = DT; acc += dt; let n = 0; const a = performance.now();
+  requestAnimationFrame(loop); let dt = (t - lastT) / 1000 || 0; lastT = t; Tell.beat(dt); dt = min(.1, dt); HZ.avg += (clamp(dt, .003, .05) - HZ.avg) * .04; if (abs(dt - DT) < .003) dt = DT; acc += dt; let n = 0; const a = performance.now();
   while (acc >= DT - .0004 && n < 4) { advance(DT); acc -= DT; n++; } if (n === 4) acc = 0; const fast = HZ.avg < 1 / 75 && HZ.smooth; Ia = fast ? clamp(acc / DT, 0, 1) : 1;
   if (!n && !fast) return; UI.draw(); if (Gm.P) World.ahead();
   // 기기가 버거워하면 스스로 낮춘다. 셈이 느리면 알갱이를 줄이고, 그리기가 느리면 싸움터를 작게 그린다. 작게 그려도 빨라지지 않으면 화면 탓이 아니니 되돌린다
