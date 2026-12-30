@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1622;color-scheme:d
 <script>
 'use strict';
 {
-const VER = '6.4 ac4d4bc', PARTS = [13, 15];
+const VER = '6.4.1 e77744b', PARTS = [13, 15];
 
 const TAU = Math.PI * 2;
 const { sin, cos, abs, min, max, floor, ceil, round, sqrt, atan2, sign, PI } = Math;
@@ -7188,11 +7188,12 @@ Object.assign(UI, {
     const W = U.w, H = U.h, t = this.t, nar = W < 480, land = this.seenT ? 1 : clamp(t / .34, 0, 1), y = round(H * (nar ? .05 : .055)) - round((1 - easeIn(land)) * 130); if (land >= 1 && !this.seenT) { this.seenT = 1; Fx.trauma = .6; Snd.play('slam'); } const s = Fx.trauma > 0 && Fx.opt.shake ? round((vnoise(Fx.now * 26, 1, 2) - .5) * 5 * Fx.trauma) : 0; const dy = this.logo(W / 2 + s, y), b = Save.d.st, o = Duel.on; let ty = y + 100 + dy;
     if (t > .5) { for (const l of FONT.wrap('귀신 들린 밤, 20분만 버티면 날이 밝는다', W - 40, TS)) { say(l, W / 2, ty, 'W', .5, 'k'); ty += LS; } if (!o && b.long) say(b.wins ? '새벽을 ' + b.wins + '번 맞음, 모두 ' + comma(b.kills) + '마리' : '가장 오래 버틴 밤 ' + mmss(b.long), W / 2, ty + 4, 'y', .5, 'k'); }
 
-    const L = [['밤을 버틴다', () => this.go('select')], ['서낭나무', () => this.go('shop')], ['도감', () => { this.from = 'title'; this.go('dex'); }], ...(Tell.d ? [['순위', () => { this.from = 'title'; this.rl = 0; this.go('rank'); }]] : []), ['설정', () => { this.from = 'title'; this.go('conf'); }]].map(([s, f]) => [s, () => { if (!this.greet()) f(); }]), n = L.length, afford = Object.keys(SHOP).some(k => shopLv(k) < SHOP[k].max && SHOP[k].cost[shopLv(k)] <= Save.d.coins), dot = (x, yy) => { if (afford && floor(Fx.now * 3) % 2) { Sumi.dot(ctx, x + 2, yy + 2, 2.4, 'R', .9); Sumi.dot(ctx, x + 1.4, yy + 1.3, .7, '#ffd9c8'); } };
+    const L = [['밤을 버틴다', () => this.go('select')], ['서낭나무', () => this.go('shop')], ['도감', () => { this.from = 'title'; this.go('dex'); }], ...(Tell.d ? [['순위', () => { this.from = 'title'; this.rl = 0; this.go('rank'); }]] : []), ['설정', () => { this.from = 'title'; this.go('conf'); }], ...(Tell.d ? [['의견 보내기', () => { }, () => this.speak('title')]] : [])].map(([s, f, raw]) => [s, () => { if (!this.greet(1)) f(); }, raw && (() => { if (!this.greet(1)) raw(); })]), n = L.length, rows = Tell.d ? n - 1 : n, afford = Object.keys(SHOP).some(k => shopLv(k) < SHOP[k].max && SHOP[k].cost[shopLv(k)] <= Save.d.coins), dot = (x, yy) => { if (afford && floor(Fx.now * 3) % 2) { Sumi.dot(ctx, x + 2, yy + 2, 2.4, 'R', .9); Sumi.dot(ctx, x + 1.4, yy + 1.3, .7, '#ffd9c8'); } };
     const hid = i => Tale.rp !== null && Tale.rp < i * .025;
-    if (!nar) { const g = 12, w = min(118, floor((W - 24 - g * n) / n)), x0 = round(W / 2 - (w * n + g * (n - 1)) / 2), by = H - 46; L.forEach(([q, f], i) => { if (hid(i)) return; const x = x0 + i * (w + g); this.plate(q, x, by, w, f, { h: 28 }); if (i === 1) dot(x + w - 9, by + 5); }); }
-    else L.forEach(([q, f], i) => { if (hid(i)) return; const x = round(W / 2 - 76), yy = H - 12 - (n - i) * 38; this.plate(q, x, yy, 152, f, { h: 30 }); if (i === 1) dot(x + 142, yy + 6); });
-    if (Save.d.coins) coinTag(Save.d.coins, W - 12, 12); if (o) { const q = `${o.n}의 도전장: ${STAGES[o.s].name} ${o.w && o.t <= RUN_TIME ? '20분 생존' : mmss(o.t)}, ${comma(o.k)}마리`, L = FONT.wrap(q, W - 60, TS).map(asis), w = max(...L.map(sayW)) + 32, h = L.length * LS + 12, yy = (nar ? H - 26 - n * 38 : H - 60) - h; this.tag = { x: W / 2 - w / 2, y: yy, w, h }; paper(W / 2 - w / 2, yy, w, h, 'hot'); L.forEach((l, i) => say(l, W / 2, yy + 9 + i * LS, 'r', .5)); }
+    if (!nar) { const g = 12, w = min(118, floor((W - 24 - g * n) / n)), x0 = round(W / 2 - (w * n + g * (n - 1)) / 2), by = H - 46; L.forEach(([q, f, raw], i) => { if (hid(i)) return; const x = x0 + i * (w + g); this.plate(q, x, by, w, f, { h: 28, raw }); if (i === 1) dot(x + w - 9, by + 5); }); }
+
+    else L.forEach(([q, f, raw], i) => { if (hid(i)) return; const j = min(i, rows - 1), x = round(W / 2 - 76) + (i > j ? 68 : 0), yy = H - 12 - (rows - j) * 38; this.plate(q, x, yy, i > j ? 84 : n > rows && j === rows - 1 ? 60 : 152, f, { h: 30, raw }); if (i === 1) dot(x + 142, yy + 6); });
+    if (Save.d.coins) coinTag(Save.d.coins, W - 12, 12); if (o) { const q = `${o.n}의 도전장: ${STAGES[o.s].name} ${o.w && o.t <= RUN_TIME ? '20분 생존' : mmss(o.t)}, ${comma(o.k)}마리`, L = FONT.wrap(q, W - 60, TS).map(asis), w = max(...L.map(sayW)) + 32, h = L.length * LS + 12, yy = (nar ? H - 26 - rows * 38 : H - 60) - h; this.tag = { x: W / 2 - w / 2, y: yy, w, h }; paper(W / 2 - w / 2, yy, w, h, 'hot'); L.forEach((l, i) => say(l, W / 2, yy + 9 + i * LS, 'r', .5)); }
   },
 
 
@@ -8726,7 +8727,7 @@ const Board = {
 
 Object.assign(UI, {
 
-  greet() { if (this.now || Tale.rp !== null || !this.seenT) return 0; if (!Save.d.named) { this.go('name'); return 1; } if (!Save.d.seen.card && (this.soft ??= Post.soft())) { this.go('card'); return 1; } return 0; },
+  greet(k) { if (this.now || !k && (Tale.rp !== null || !this.seenT)) return 0; if (!Save.d.named) { this.go('name'); return 1; } if (!Save.d.seen.card && (this.soft ??= Post.soft())) { this.go('card'); return 1; } return 0; },
 
 
 
@@ -8793,17 +8794,18 @@ Object.assign(UI, {
   },
 
 
+  SPOT: { title: ['첫 화면', 5, 0], pause: ['멈춤 창', 3, 0], result: ['결과 창', 2, 2] },
   vo: { s: '', msg: '', busy: 0, id: '', at: 'pause' },
   speak(at) { Object.assign(this.vo, { at, msg: '', busy: 0 }); this.go('voice'); if (Inp.last !== 'pad') this.words(); },
   words() { const q = this.vo; if (q.busy) return; q.msg = ''; this.write({ v: q.s, max: 200, many: 1, a: '의견', end: v => { q.s = v; this.sel = 1; } }); },
   v_voice() {
-    const W = U.w, H = U.h, q = this.vo, nar = W < 480, w = min(388, W - 16), pad = 22, bh = 26 + fat(), R = this.room(), rest = 28 + bh + pad, low = R < 114 + rest, top = low ? 12 : 60, fh = low ? clamp(R - top - 8, 40, 50) : clamp(min(H - 190 - bh, R - 64 - rest), 50, nar ? 176 : 140), h = top + fh + rest, x = round((W - w) / 2), y = this.typing?.tc ? low ? 2 : min(26, R - h) : max(2, round((H - h) / 2)), g = 8, b = floor((w - pad * 2 - g) / 2), by = y + h - pad - bh, end = () => { if (!q.busy) this.go(q.at, q.at === 'pause' ? 3 : 2); };
+    const W = U.w, H = U.h, q = this.vo, nar = W < 480, w = min(388, W - 16), pad = 22, bh = 26 + fat(), R = this.room(), rest = 28 + bh + pad, low = R < 114 + rest, top = low ? 12 : 60, fh = low ? clamp(R - top - 8, 40, 50) : clamp(min(H - 190 - bh, R - 64 - rest), 50, nar ? 176 : 140), h = top + fh + rest, x = round((W - w) / 2), y = this.typing?.tc ? low ? 2 : min(26, R - h) : max(2, round((H - h) / 2)), g = 8, b = floor((w - pad * 2 - g) / 2), by = y + h - pad - bh, end = () => { if (!q.busy) this.go(q.at, this.SPOT[q.at][1]); };
     dither(.74); sheet(x, y, w, h); if (!low) { text(ctx, '의견 보내기', W / 2, y + 18, 'r', .5); say('하고 싶은 말을 적자 (200자까지)', W / 2, y + 40, 'n', .5); } this.field(x + pad, y + top, w - pad * 2, fh, q.s, '여기에 적는다', () => this.words());
     say(q.busy ? '보내는 중' + '.'.repeat(1 + floor(this.t * 3) % 3) : { none: '아직 아무것도 적지 않았다', fail: '지금은 보내지 못했다. 조금 뒤에 다시 눌러 보자' }[q.msg] || '', W / 2, y + top + 4 + fh, q.busy ? 'B' : 'r', .5); this.plate('보내기', x + pad, by, b, () => { }, { h: bh, raw: () => this.sendVoice() }); this.plate('돌아가기', x + pad + b + g, by, b, () => { }, { h: bh, raw: end }); this.back = end;
   },
   async sendVoice() {
-    const q = this.vo; if (q.busy) return; if (!q.s.trim()) { q.msg = 'none'; this.sel = 0; return; } q.busy = 1; q.msg = ''; q.id ||= Tell.uid(); const ok = await Tell.voice(q.id, q.s.trim(), q.at === 'pause' ? '멈춤 창' : '결과 창'); q.busy = 0; if (!ok) { q.msg = 'fail'; return; }
-    q.s = q.id = ''; Snd.play('pouch'); this.note = { s: '잘 받았다. 고맙다', t: -.6 }; if (this.state === 'voice') this.go(q.at, q.at === 'pause' ? 0 : 2);
+    const q = this.vo; if (q.busy) return; if (!q.s.trim()) { q.msg = 'none'; this.sel = 0; return; } q.busy = 1; q.msg = ''; q.id ||= Tell.uid(); const ok = await Tell.voice(q.id, q.s.trim(), this.SPOT[q.at][0]); q.busy = 0; if (!ok) { q.msg = 'fail'; return; }
+    q.s = q.id = ''; Snd.play('pouch'); this.note = { s: '잘 받았다. 고맙다', t: -.6 }; if (this.state === 'voice') this.go(q.at, this.SPOT[q.at][2]);
   },
 });
 
